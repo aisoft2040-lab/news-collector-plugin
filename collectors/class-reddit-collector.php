@@ -88,6 +88,10 @@ class NC_Reddit_Collector {
             foreach ($posts as $index => $post) {
                 $p = $post['data'] ?? [];
                 if (!$p) continue;
+                
+                // 이미지 처리
+                $image_data = $this->processPostImages($p, 'reddit_topic_' . ($index + 1));
+                
                 $formatted[] = [
                     'rank'        => $index + 1,
                     'title'       => $p['title'] ?? '',
@@ -97,6 +101,9 @@ class NC_Reddit_Collector {
                     'url'         => isset($p['permalink']) ? ('https://reddit.com' . $p['permalink']) : '',
                     'author'      => $p['author'] ?? '',
                     'created_utc' => $p['created_utc'] ?? time(),
+                    'thumbnail'   => $image_data['thumbnail'] ?? '',
+                    'image'       => $image_data['image'] ?? '',
+                    'has_image'   => !empty($image_data['image']) || !empty($image_data['thumbnail']),
                 ];
             }
 
@@ -140,15 +147,24 @@ class NC_Reddit_Collector {
             foreach ($posts as $index => $post) {
                 $p = $post['data'] ?? [];
                 if (!$p) continue;
+                
+                // 이미지 처리
+                $image_data = $this->processPostImages($p, 'reddit_news_' . ($index + 1));
+                
                 $formatted[] = [
                     'rank'        => $index + 1,
                     'title'       => $p['title'] ?? '',
                     'url'         => $p['url'] ?? '',
                     'author'      => $p['author'] ?? '',
                     'score'       => $p['score'] ?? 0,
-                    'comments'    => $p['num_comments'] ?? 0,
+                    'num_comments'=> $p['num_comments'] ?? 0,
                     'created_utc' => $p['created_utc'] ?? time(),
                     'domain'      => $p['domain'] ?? '',
+                    'subreddit'   => $p['subreddit'] ?? 'news',
+                    'thumbnail'   => $image_data['thumbnail'] ?? '',
+                    'image'       => $image_data['image'] ?? '',
+                    'has_image'   => !empty($image_data['image']) || !empty($image_data['thumbnail']),
+                    'selftext'    => $p['selftext'] ?? '',
                 ];
             }
 
@@ -157,5 +173,72 @@ class NC_Reddit_Collector {
         }
 
         throw new Exception("Reddit API 요청 실패: HTTP $code");
+    }
+    
+    /**
+     * Reddit 포스트 이미지 처리
+     */
+    private function processPostImages($post_data, $post_id) {
+        $image_data = [
+            'thumbnail' => '',
+            'image' => ''
+        ];
+        
+        // 썸네일 처리
+        if (!empty($post_data['thumbnail'])) {
+            $thumbnail_url = nc_clean_image_url($post_data['thumbnail']);
+            if ($thumbnail_url) {
+                $downloaded = nc_download_image($thumbnail_url, $post_id . '_thumb', 'reddit');
+                if ($downloaded) {
+                    $image_data['thumbnail'] = $downloaded['local_url'];
+                } else {
+                    $image_data['thumbnail'] = $thumbnail_url; // 원본 URL 유지
+                }
+            }
+        }
+        
+        // 대표 이미지 처리 (preview 또는 url_overridden_by_dest)
+        $main_image_url = '';
+        
+        // Reddit preview 이미지 확인
+        if (!empty($post_data['preview']['images'][0]['source']['url'])) {
+            $main_image_url = html_entity_decode($post_data['preview']['images'][0]['source']['url']);
+        }
+        // url_overridden_by_dest 확인 (이미지 직링크)
+        elseif (!empty($post_data['url_overridden_by_dest'])) {
+            $main_image_url = $post_data['url_overridden_by_dest'];
+        }
+        // 일반 URL이 이미지인지 확인
+        elseif (!empty($post_data['url']) && $this->isImageUrl($post_data['url'])) {
+            $main_image_url = $post_data['url'];
+        }
+        
+        if ($main_image_url) {
+            $clean_url = nc_clean_image_url($main_image_url);
+            if ($clean_url) {
+                $downloaded = nc_download_image($clean_url, $post_id . '_main', 'reddit');
+                if ($downloaded) {
+                    $image_data['image'] = $downloaded['local_url'];
+                } else {
+                    $image_data['image'] = $clean_url; // 원본 URL 유지
+                }
+            }
+        }
+        
+        return $image_data;
+    }
+    
+    /**
+     * URL이 이미지인지 확인
+     */
+    private function isImageUrl($url) {
+        $image_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+        $parsed = parse_url($url);
+        $path = $parsed['path'] ?? '';
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        
+        return in_array($extension, $image_extensions) || 
+               str_contains($url, 'i.redd.it') || 
+               str_contains($url, 'i.imgur.com');
     }
 }

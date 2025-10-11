@@ -198,18 +198,39 @@ class NC_Shortcodes {
             
             <div class="nc-posts-container" id="nc-posts-container">
                 <?php foreach ($posts as $post): ?>
-                    <article class="nc-post-card">
+                    <article class="nc-post-card <?php echo (!empty($post['has_image']) && $post['has_image']) ? 'nc-has-image' : 'nc-no-image'; ?>">
                         <div class="nc-post-header">
                             <span class="nc-rank"><?php echo intval($post['rank'] ?? 0); ?></span>
                             <span class="nc-subreddit">r/<?php echo esc_html($post['subreddit'] ?? ''); ?></span>
                         </div>
                         
-                        <?php if ($show_images && !empty($post['thumbnail']) && $post['thumbnail'] !== 'self'): ?>
-                            <div class="nc-post-thumbnail">
-                                <img src="<?php echo esc_url($post['thumbnail']); ?>" 
-                                     alt="<?php echo esc_attr($post['title'] ?? ''); ?>"
-                                     loading="lazy">
-                            </div>
+                        <?php if ($show_images): ?>
+                            <?php 
+                            $image_url = '';
+                            $has_real_image = false;
+                            
+                            if (!empty($post['image'])) {
+                                $image_url = $post['image'];
+                                $has_real_image = true;
+                            } elseif (!empty($post['thumbnail']) && !in_array($post['thumbnail'], ['self', 'default', 'nsfw', 'spoiler'])) {
+                                $image_url = $post['thumbnail'];
+                                $has_real_image = true;
+                            }
+                            ?>
+                            
+                            <?php if ($image_url): ?>
+                                <div class="nc-post-image">
+                                    <img src="<?php echo esc_url($image_url); ?>" 
+                                         alt="<?php echo esc_attr($post['title'] ?? ''); ?>"
+                                         loading="lazy"
+                                         onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'nc-post-placeholder\'><div class=\'nc-placeholder-icon\'>🔥</div><span class=\'nc-placeholder-text\'>Topic</span></div>';">
+                                </div>
+                            <?php else: ?>
+                                <div class="nc-post-placeholder">
+                                    <div class="nc-placeholder-icon">�</div>
+                                    <span class="nc-placeholder-text">Reddit Topic</span>
+                                </div>
+                            <?php endif; ?>
                         <?php endif; ?>
                         
                         <div class="nc-post-content">
@@ -284,13 +305,34 @@ class NC_Shortcodes {
             
             <div class="nc-posts-container" id="nc-news-container">
                 <?php foreach ($posts as $post): ?>
-                    <article class="nc-post-card">
-                        <?php if ($show_images && !empty($post['thumbnail']) && $post['thumbnail'] !== 'self' && $post['thumbnail'] !== 'default'): ?>
-                            <div class="nc-post-thumbnail">
-                                <img src="<?php echo esc_url($post['thumbnail']); ?>" 
-                                     alt="<?php echo esc_attr($post['title'] ?? 'News image'); ?>"
-                                     loading="lazy">
-                            </div>
+                    <article class="nc-post-card <?php echo (!empty($post['has_image']) && $post['has_image']) ? 'nc-has-image' : 'nc-no-image'; ?>">
+                        <?php if ($show_images): ?>
+                            <?php 
+                            $image_url = '';
+                            $has_real_image = false;
+                            
+                            if (!empty($post['image'])) {
+                                $image_url = $post['image'];
+                                $has_real_image = true;
+                            } elseif (!empty($post['thumbnail']) && !in_array($post['thumbnail'], ['self', 'default', 'nsfw', 'spoiler'])) {
+                                $image_url = $post['thumbnail'];
+                                $has_real_image = true;
+                            }
+                            ?>
+                            
+                            <?php if ($image_url): ?>
+                                <div class="nc-post-image">
+                                    <img src="<?php echo esc_url($image_url); ?>" 
+                                         alt="<?php echo esc_attr($post['title'] ?? 'News image'); ?>"
+                                         loading="lazy"
+                                         onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'nc-post-placeholder\'><div class=\'nc-placeholder-icon\'>📰</div><span class=\'nc-placeholder-text\'>News</span></div>';">
+                                </div>
+                            <?php else: ?>
+                                <div class="nc-post-placeholder">
+                                    <div class="nc-placeholder-icon">📰</div>
+                                    <span class="nc-placeholder-text">Reddit News</span>
+                                </div>
+                            <?php endif; ?>
                         <?php endif; ?>
                         
                         <div class="nc-post-content">

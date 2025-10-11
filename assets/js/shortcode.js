@@ -28,6 +28,9 @@
             // 클릭 이벤트 설정
             this.setupClickEvents($container);
             
+            // Lazy loading 설정
+            this.setupLazyLoading($container);
+            
             // 초기 데이터 로드 시도
             this.loadData($container);
         }
@@ -238,6 +241,67 @@
                 setTimeout(() => {
                     $autoRefresh.removeClass('nc-refreshing');
                 }, 1000);
+            }
+        }
+
+        setupLazyLoading($container) {
+            // Intersection Observer를 지원하는 브라우저에서만 실행
+            if ('IntersectionObserver' in window) {
+                const imageObserver = new IntersectionObserver((entries, observer) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const img = entry.target;
+                            const src = img.dataset.src;
+                            
+                            if (src) {
+                                img.src = src;
+                                img.removeAttribute('data-src');
+                                img.classList.remove('nc-lazy');
+                                img.classList.add('nc-loaded');
+                            }
+                            
+                            observer.unobserve(img);
+                        }
+                    });
+                }, {
+                    root: null,
+                    rootMargin: '50px',
+                    threshold: 0.1
+                });
+
+                // 기존 이미지들에 lazy loading 적용
+                $container.find('img[data-src]').each(function() {
+                    imageObserver.observe(this);
+                });
+
+                // 새로운 이미지가 추가될 때를 위한 MutationObserver
+                const mutationObserver = new MutationObserver(mutations => {
+                    mutations.forEach(mutation => {
+                        mutation.addedNodes.forEach(node => {
+                            if (node.nodeType === 1) { // Element node
+                                const lazyImages = node.querySelectorAll ? 
+                                    node.querySelectorAll('img[data-src]') : 
+                                    (node.matches && node.matches('img[data-src]') ? [node] : []);
+                                
+                                lazyImages.forEach(img => {
+                                    imageObserver.observe(img);
+                                });
+                            }
+                        });
+                    });
+                });
+
+                mutationObserver.observe($container[0], {
+                    childList: true,
+                    subtree: true
+                });
+            } else {
+                // Fallback for older browsers
+                $container.find('img[data-src]').each(function() {
+                    const $img = $(this);
+                    $img.attr('src', $img.data('src'));
+                    $img.removeAttr('data-src');
+                });
             }
         }
 
