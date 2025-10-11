@@ -19,7 +19,7 @@ class NC_Loader {
     public static function activate() {
         nc_ensure_dirs();
         if (!wp_next_scheduled('nc_collect_event')) {
-            wp_schedule_event(time() + 60, 'hourly', 'nc_collect_event');
+            wp_schedule_event(time() + 60, 'daily', 'nc_collect_event');
         }
     }
 
