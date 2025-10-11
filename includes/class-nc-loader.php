@@ -19,6 +19,8 @@ class NC_Loader {
         // Shortcode AJAX 핸들러
         add_action('wp_ajax_nc_get_reddit_data', [__CLASS__, 'ajax_get_reddit_data']);
         add_action('wp_ajax_nopriv_nc_get_reddit_data', [__CLASS__, 'ajax_get_reddit_data']);
+        add_action('wp_ajax_nc_get_reddit_news', [__CLASS__, 'ajax_get_reddit_news']);
+        add_action('wp_ajax_nopriv_nc_get_reddit_news', [__CLASS__, 'ajax_get_reddit_news']);
     }
 
     public static function activate() {
@@ -45,6 +47,28 @@ class NC_Loader {
         try {
             // JSON 데이터 로드
             $data = nc_load_json('reddittopic.json');
+            
+            wp_send_json_success([
+                'data' => $data,
+                'count' => count($data),
+                'timestamp' => current_time('mysql')
+            ]);
+            
+        } catch (Exception $e) {
+            wp_send_json_error(['message' => 'Failed to load data: ' . $e->getMessage()]);
+        }
+    }
+    
+    public static function ajax_get_reddit_news() {
+        // Nonce 확인
+        if (!check_ajax_referer('nc_shortcode_nonce', 'nonce', false)) {
+            wp_send_json_error(['message' => 'Invalid nonce']);
+            return;
+        }
+
+        try {
+            // JSON 데이터 로드
+            $data = nc_load_json('redditnews.json');
             
             wp_send_json_success([
                 'data' => $data,

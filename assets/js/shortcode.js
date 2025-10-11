@@ -6,7 +6,7 @@
 
     class NCShortcode {
         constructor() {
-            this.containers = $('.nc-reddit-topics');
+            this.containers = $('.nc-reddit-topics, .nc-reddit-news');
             this.init();
         }
 
@@ -105,17 +105,21 @@
                 return await response.json();
             } catch (error) {
                 // Fallback: AJAX를 통해 데이터 요청
-                return this.fetchViaAjax();
+                return this.fetchViaAjax($container);
             }
         }
 
-        async fetchViaAjax() {
+        async fetchViaAjax($container) {
+            // 컨테이너 타입에 따라 다른 AJAX 액션 사용
+            const isNewsContainer = $container.hasClass('nc-reddit-news');
+            const action = isNewsContainer ? 'nc_get_reddit_news' : 'nc_get_reddit_data';
+            
             return new Promise((resolve, reject) => {
                 $.ajax({
                     url: ncShortcode.ajaxUrl,
                     type: 'POST',
                     data: {
-                        action: 'nc_get_reddit_data',
+                        action: action,
                         nonce: ncShortcode.nonce
                     },
                     success: function(response) {
@@ -135,10 +139,12 @@
         updateContent($container, data) {
             const $postsContainer = $container.find('.nc-posts-container');
             const $countSpan = $container.find('.nc-count');
+            const isNewsContainer = $container.hasClass('nc-reddit-news');
             
             // 포스트 수 업데이트
             if ($countSpan.length) {
-                $countSpan.text(`${data.length} posts`);
+                const countText = isNewsContainer ? `${data.length} articles` : `${data.length} posts`;
+                $countSpan.text(countText);
             }
 
             // 새로운 데이터가 있을 때만 업데이트
