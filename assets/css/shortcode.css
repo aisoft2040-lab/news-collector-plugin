@@ -1,6 +1,6 @@
 /* News Collector Shortcode Styles */
 
-.nc-reddit-topics, .nc-reddit-news {
+.nc-reddit-topics, .nc-reddit-news, .nc-google-news {
     max-width: 100%;
     margin: 20px 0;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;

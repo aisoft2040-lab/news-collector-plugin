@@ -8,6 +8,8 @@ class NC_Shortcodes {
     public function __construct() {
         add_shortcode('reddit_topics', [$this, 'render_reddit_topics']);
         add_shortcode('reddit_news', [$this, 'render_reddit_news']);
+        add_shortcode('google_news', [$this, 'render_google_news']);
+        add_shortcode('google_news_au', [$this, 'render_google_news_au']);
         add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets']);
     }
     
@@ -15,7 +17,9 @@ class NC_Shortcodes {
         // 현재 페이지에서 shortcode가 사용되는지 확인
         global $post;
         if (is_a($post, 'WP_Post') && (has_shortcode($post->post_content, 'reddit_topics') || 
-                                       has_shortcode($post->post_content, 'reddit_news'))) {
+                                       has_shortcode($post->post_content, 'reddit_news') ||
+                                       has_shortcode($post->post_content, 'google_news') ||
+                                       has_shortcode($post->post_content, 'google_news_au'))) {
             wp_enqueue_style(
                 'nc-shortcode-style',
                 NC_PLUGIN_URL . 'assets/css/shortcode.css',
@@ -370,6 +374,168 @@ class NC_Shortcodes {
             return number_format($num / 1000, 1) . 'K';
         }
         return number_format($num);
+    }
+    
+    public function render_google_news($atts) {
+        $atts = shortcode_atts([
+            'limit' => 20,
+            'layout' => 'grid', // grid, list
+            'show_images' => 'true',
+            'auto_refresh' => 'false',
+            'theme' => 'dark' // dark, light
+        ], $atts);
+        
+        // 데이터 로드
+        $google_news_data = $this->get_google_news_data($atts);
+        
+        // HTML 생성
+        return $this->generate_google_news_html($google_news_data, $atts);
+    }
+    
+    public function render_google_news_au($atts) {
+        $atts = shortcode_atts([
+            'limit' => 20,
+            'layout' => 'grid', // grid, list
+            'show_images' => 'true',
+            'auto_refresh' => 'false',
+            'theme' => 'dark' // dark, light
+        ], $atts);
+        
+        // 데이터 로드
+        $google_news_au_data = $this->get_google_news_au_data($atts);
+        
+        // HTML 생성
+        return $this->generate_google_news_html($google_news_au_data, $atts, 'au');
+    }
+    
+    private function get_google_news_data($atts) {
+        // 업로드 디렉토리의 JSON 파일 읽기
+        $upload_dir = wp_upload_dir();
+        $file_path = $upload_dir['basedir'] . '/news-collector/data/googlenews.json';
+        
+        if (!file_exists($file_path)) {
+            return [];
+        }
+        
+        $data = json_decode(file_get_contents($file_path), true);
+        if (!$data || !is_array($data)) {
+            return [];
+        }
+        
+        $posts = $data;
+        
+        // 제한 적용
+        $limit = intval($atts['limit']);
+        if ($limit > 0) {
+            $posts = array_slice($posts, 0, $limit);
+        }
+        
+        return array_values($posts); // 인덱스 재정렬
+    }
+    
+    private function get_google_news_au_data($atts) {
+        // 업로드 디렉토리의 JSON 파일 읽기
+        $upload_dir = wp_upload_dir();
+        $file_path = $upload_dir['basedir'] . '/news-collector/data/googlenews_au.json';
+        
+        if (!file_exists($file_path)) {
+            return [];
+        }
+        
+        $data = json_decode(file_get_contents($file_path), true);
+        if (!$data || !is_array($data)) {
+            return [];
+        }
+        
+        $posts = $data;
+        
+        // 제한 적용
+        $limit = intval($atts['limit']);
+        if ($limit > 0) {
+            $posts = array_slice($posts, 0, $limit);
+        }
+        
+        return array_values($posts); // 인덱스 재정렬
+    }
+    
+    private function generate_google_news_html($posts, $atts, $type = 'world') {
+        if (empty($posts)) {
+            return '<div class="nc-no-data">
+                        <h4>No Google News data available yet</h4>
+                        <small>Data will be available after the first collection runs.</small>
+                    </div>';
+        }
+        
+        $layout_class = $atts['layout'] === 'list' ? 'nc-layout-list' : 'nc-layout-grid';
+        $theme_class = $atts['theme'] === 'light' ? 'nc-theme-light' : 'nc-theme-dark';
+        $show_images = $atts['show_images'] === 'true';
+        $auto_refresh = $atts['auto_refresh'] === 'true';
+        
+        $title_text = $type === 'au' ? '📰 SBS Australia News' : '🌍 SBS World News';
+        
+        ob_start();
+        ?>
+        <div class="nc-google-news <?php echo esc_attr($layout_class . ' ' . $theme_class); ?>" 
+             data-auto-refresh="<?php echo $auto_refresh ? 'true' : 'false'; ?>">
+            
+            <div class="nc-header">
+                <h3 class="nc-title">
+                    <?php echo $title_text; ?>
+                </h3>
+                <div class="nc-meta">
+                    <span class="nc-count"><?php echo count($posts); ?> articles</span>
+                    <?php if ($auto_refresh): ?>
+                        <span class="nc-auto-refresh">🔄 Auto-refresh enabled</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            
+            <div class="nc-posts-container" id="nc-google-news-container">
+                <?php foreach ($posts as $post): ?>
+                    <article class="nc-post-card <?php echo (!empty($post['has_image']) && $post['has_image']) ? 'nc-has-image' : 'nc-no-image'; ?>">
+                        <div class="nc-post-header">
+                            <span class="nc-rank"><?php echo intval($post['rank'] ?? 0); ?></span>
+                        </div>
+                        
+                        <?php if ($show_images && !empty($post['image_url'])): ?>
+                            <div class="nc-post-image">
+                                <img src="<?php echo esc_url($post['image_url']); ?>" 
+                                     alt="<?php echo esc_attr($post['title'] ?? 'News image'); ?>"
+                                     loading="lazy"
+                                     onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'nc-post-placeholder\'><div class=\'nc-placeholder-icon\'>📰</div><span class=\'nc-placeholder-text\'>News</span></div>';">
+                            </div>
+                        <?php endif; ?>
+                        
+                        <div class="nc-post-content">
+                            <h4 class="nc-post-title">
+                                <a href="<?php echo esc_url($post['url'] ?? '#'); ?>" 
+                                   target="_blank" 
+                                   rel="noopener noreferrer">
+                                    <?php echo esc_html($post['title'] ?? 'No title'); ?>
+                                </a>
+                            </h4>
+                            
+                            <?php if (!empty($post['description'])): ?>
+                                <div class="nc-post-excerpt">
+                                    <?php echo esc_html(wp_trim_words($post['description'], 30)); ?>
+                                </div>
+                            <?php endif; ?>
+                            
+                            <div class="nc-post-meta">
+                                <span class="nc-source">
+                                    <?php echo esc_html($post['source'] ?? 'SBS News'); ?>
+                                </span>
+                                <span class="nc-time">
+                                    <?php echo $this->time_ago(strtotime($post['published_date'] ?? time())); ?>
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php
+        return ob_get_clean();
     }
 }
 
