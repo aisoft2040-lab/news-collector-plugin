@@ -655,15 +655,3 @@ function nc_render_category_news($atts) {
     <?php
     return ob_get_clean();
 }
-
-// Helper function for time ago
-function nc_time_ago($timestamp) {
-    $time_ago = time() - intval($timestamp);
-    
-    if ($time_ago < 60) return 'just now';
-    if ($time_ago < 3600) return floor($time_ago / 60) . 'm ago';
-    if ($time_ago < 86400) return floor($time_ago / 3600) . 'h ago';
-    if ($time_ago < 2592000) return floor($time_ago / 86400) . 'd ago';
-    
-    return date('M j, Y', $timestamp);
-}
