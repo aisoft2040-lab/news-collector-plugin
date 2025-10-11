@@ -352,6 +352,9 @@
     padding: 16px 0;
     border-bottom: 1px solid;
     border-radius: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
 }
 
 .nc-theme-dark .nc-reddit-news .nc-post-card.nc-text-only {
@@ -374,8 +377,17 @@
     margin: 0 -16px;
 }
 
+.nc-reddit-news .nc-post-card.nc-text-only .nc-post-header {
+    padding: 0;
+    border: none;
+    background: none;
+    min-width: 40px;
+    flex-shrink: 0;
+}
+
 .nc-reddit-news .nc-post-card.nc-text-only .nc-post-content {
     padding: 0;
+    flex: 1;
 }
 
 .nc-reddit-news .nc-post-title {

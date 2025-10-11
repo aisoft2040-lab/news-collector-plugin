@@ -305,6 +305,10 @@ class NC_Shortcodes {
             <div class="nc-posts-container" id="nc-news-container">
                 <?php foreach ($posts as $post): ?>
                     <article class="nc-post-card nc-text-only">
+                        <div class="nc-post-header">
+                            <span class="nc-rank"><?php echo intval($post['rank'] ?? 0); ?></span>
+                        </div>
+                        
                         <div class="nc-post-content">
                             <h4 class="nc-post-title">
                                 <a href="<?php echo esc_url($post['url'] ?? '#'); ?>" 
