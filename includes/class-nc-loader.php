@@ -6,6 +6,7 @@ require_once NC_PLUGIN_DIR . 'includes/class-nc-collector-manager.php';
 require_once NC_PLUGIN_DIR . 'includes/class-nc-admin.php';
 require_once NC_PLUGIN_DIR . 'includes/class-nc-rest.php';
 require_once NC_PLUGIN_DIR . 'includes/class-nc-shortcodes.php';
+require_once NC_PLUGIN_DIR . 'collectors/class-category-news-collector.php';
 
 class NC_Loader {
 

@@ -10,6 +10,7 @@ class NC_Shortcodes {
         add_shortcode('reddit_news', [$this, 'render_reddit_news']);
         add_shortcode('google_news', [$this, 'render_google_news']);
         add_shortcode('google_news_au', [$this, 'render_google_news_au']);
+        add_shortcode('category_news', 'nc_render_category_news');
         add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets']);
     }
     
@@ -19,7 +20,8 @@ class NC_Shortcodes {
         if (is_a($post, 'WP_Post') && (has_shortcode($post->post_content, 'reddit_topics') || 
                                        has_shortcode($post->post_content, 'reddit_news') ||
                                        has_shortcode($post->post_content, 'google_news') ||
-                                       has_shortcode($post->post_content, 'google_news_au'))) {
+                                       has_shortcode($post->post_content, 'google_news_au') ||
+                                       has_shortcode($post->post_content, 'category_news'))) {
             wp_enqueue_style(
                 'nc-shortcode-style',
                 NC_PLUGIN_URL . 'assets/css/shortcode.css',
@@ -541,3 +543,127 @@ class NC_Shortcodes {
 
 // 초기화
 new NC_Shortcodes();
+
+// Category News Shortcode Function
+function nc_render_category_news($atts) {
+    $atts = shortcode_atts([
+        'category' => 'ai',
+        'limit' => 20,
+        'layout' => 'grid',
+        'show_images' => 'true',
+        'theme' => 'dark'
+    ], $atts);
+    
+    // 데이터 로드
+    $upload_dir = wp_upload_dir();
+    $category = $atts['category'];
+    $file_path = $upload_dir['basedir'] . "/news-collector/data/category_{$category}.json";
+    
+    if (!file_exists($file_path)) {
+        $category_name = ucfirst($atts['category']);
+        return '<div class="nc-no-data">
+                    <h4>No ' . esc_html($category_name) . ' news data available yet</h4>
+                    <small>Data will be available after the first collection runs.</small>
+                </div>';
+    }
+    
+    $data = json_decode(file_get_contents($file_path), true);
+    if (!$data || !is_array($data)) {
+        return '<div class="nc-no-data"><h4>Error loading category news data</h4></div>';
+    }
+    
+    $posts = $data;
+    
+    // 제한 적용
+    $limit = intval($atts['limit']);
+    if ($limit > 0) {
+        $posts = array_slice($posts, 0, $limit);
+    }
+    
+    if (empty($posts)) {
+        return '<div class="nc-no-data"><h4>No news articles found</h4></div>';
+    }
+    
+    $layout_class = $atts['layout'] === 'list' ? 'nc-layout-list' : 'nc-layout-grid';
+    $theme_class = $atts['theme'] === 'light' ? 'nc-theme-light' : 'nc-theme-dark';
+    $show_images = $atts['show_images'] === 'true';
+    
+    $category_name = ucfirst($atts['category']);
+    $title_icon = $atts['category'] === 'ai' ? '🤖' : '📰';
+    
+    ob_start();
+    ?>
+    <div class="nc-category-news <?php echo esc_attr($layout_class . ' ' . $theme_class); ?>">
+        <div class="nc-header">
+            <h3 class="nc-title">
+                <?php echo $title_icon; ?> <?php echo esc_html($category_name); ?> News
+            </h3>
+            <div class="nc-meta">
+                <span class="nc-count"><?php echo count($posts); ?> articles</span>
+            </div>
+        </div>
+        
+        <div class="nc-posts-container">
+            <?php foreach ($posts as $post): ?>
+                <article class="nc-post-card <?php echo (!empty($post['has_image']) && $post['has_image']) ? 'nc-has-image' : 'nc-no-image'; ?>">
+                    <div class="nc-post-header">
+                        <span class="nc-rank"><?php echo intval($post['rank'] ?? 0); ?></span>
+                    </div>
+                    
+                    <?php if ($show_images && !empty($post['image_url'])): ?>
+                        <div class="nc-post-image">
+                            <img src="<?php echo esc_url($post['image_url']); ?>" 
+                                 alt="<?php echo esc_attr($post['title'] ?? 'News image'); ?>"
+                                 loading="lazy"
+                                 onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'nc-post-placeholder\'><div class=\'nc-placeholder-icon\'><?php echo $title_icon; ?></div><span class=\'nc-placeholder-text\'><?php echo esc_js($category_name); ?></span></div>';">
+                        </div>
+                    <?php endif; ?>
+                    
+                    <div class="nc-post-content">
+                        <h4 class="nc-post-title">
+                            <a href="<?php echo esc_url($post['url'] ?? '#'); ?>" 
+                               target="_blank" 
+                               rel="noopener noreferrer">
+                                <?php echo esc_html($post['title'] ?? 'No title'); ?>
+                            </a>
+                        </h4>
+                        
+                        <?php if (!empty($post['description'])): ?>
+                            <div class="nc-post-excerpt">
+                                <?php echo esc_html(wp_trim_words($post['description'], 30)); ?>
+                            </div>
+                        <?php endif; ?>
+                        
+                        <div class="nc-post-meta">
+                            <span class="nc-source">
+                                <?php echo esc_html($post['source_name'] ?? 'Unknown'); ?>
+                            </span>
+                            <?php if (!empty($post['author'])): ?>
+                                <span class="nc-author">
+                                    by <?php echo esc_html($post['author']); ?>
+                                </span>
+                            <?php endif; ?>
+                            <span class="nc-time">
+                                <?php echo nc_time_ago(strtotime($post['published_date'] ?? time())); ?>
+                            </span>
+                        </div>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+
+// Helper function for time ago
+function nc_time_ago($timestamp) {
+    $time_ago = time() - intval($timestamp);
+    
+    if ($time_ago < 60) return 'just now';
+    if ($time_ago < 3600) return floor($time_ago / 60) . 'm ago';
+    if ($time_ago < 86400) return floor($time_ago / 3600) . 'h ago';
+    if ($time_ago < 2592000) return floor($time_ago / 86400) . 'd ago';
+    
+    return date('M j, Y', $timestamp);
+}
