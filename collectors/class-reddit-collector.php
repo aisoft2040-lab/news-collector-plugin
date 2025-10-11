@@ -176,7 +176,7 @@ class NC_Reddit_Collector {
     }
     
     /**
-     * Reddit 포스트 이미지 처리
+     * Reddit 포스트 이미지 처리 (개선된 버전)
      */
     private function processPostImages($post_data, $post_id) {
         $image_data = [
@@ -184,45 +184,43 @@ class NC_Reddit_Collector {
             'image' => ''
         ];
         
-        // 썸네일 처리
-        if (!empty($post_data['thumbnail'])) {
-            $thumbnail_url = nc_clean_image_url($post_data['thumbnail']);
-            if ($thumbnail_url) {
-                $downloaded = nc_download_image($thumbnail_url, $post_id . '_thumb', 'reddit');
-                if ($downloaded) {
-                    $image_data['thumbnail'] = $downloaded['local_url'];
-                } else {
-                    $image_data['thumbnail'] = $thumbnail_url; // 원본 URL 유지
+        try {
+            // 썸네일 처리
+            if (!empty($post_data['thumbnail'])) {
+                $thumbnail_url = nc_clean_image_url($post_data['thumbnail']);
+                if ($thumbnail_url) {
+                    // 로컬 다운로드 시도, 실패 시 원본 URL 유지
+                    $downloaded = nc_download_image($thumbnail_url, $post_id . '_thumb', 'reddit');
+                    $image_data['thumbnail'] = $downloaded ? $downloaded['local_url'] : $thumbnail_url;
                 }
             }
-        }
-        
-        // 대표 이미지 처리 (preview 또는 url_overridden_by_dest)
-        $main_image_url = '';
-        
-        // Reddit preview 이미지 확인
-        if (!empty($post_data['preview']['images'][0]['source']['url'])) {
-            $main_image_url = html_entity_decode($post_data['preview']['images'][0]['source']['url']);
-        }
-        // url_overridden_by_dest 확인 (이미지 직링크)
-        elseif (!empty($post_data['url_overridden_by_dest'])) {
-            $main_image_url = $post_data['url_overridden_by_dest'];
-        }
-        // 일반 URL이 이미지인지 확인
-        elseif (!empty($post_data['url']) && $this->isImageUrl($post_data['url'])) {
-            $main_image_url = $post_data['url'];
-        }
-        
-        if ($main_image_url) {
-            $clean_url = nc_clean_image_url($main_image_url);
-            if ($clean_url) {
-                $downloaded = nc_download_image($clean_url, $post_id . '_main', 'reddit');
-                if ($downloaded) {
-                    $image_data['image'] = $downloaded['local_url'];
-                } else {
-                    $image_data['image'] = $clean_url; // 원본 URL 유지
+            
+            // 대표 이미지 처리 (preview 또는 url_overridden_by_dest)
+            $main_image_url = '';
+            
+            // Reddit preview 이미지 확인 (가장 높은 품질)
+            if (!empty($post_data['preview']['images'][0]['source']['url'])) {
+                $main_image_url = html_entity_decode($post_data['preview']['images'][0]['source']['url']);
+            }
+            // url_overridden_by_dest 확인 (이미지 직링크)
+            elseif (!empty($post_data['url_overridden_by_dest'])) {
+                $main_image_url = $post_data['url_overridden_by_dest'];
+            }
+            // 일반 URL이 이미지인지 확인
+            elseif (!empty($post_data['url']) && $this->isImageUrl($post_data['url'])) {
+                $main_image_url = $post_data['url'];
+            }
+            
+            if ($main_image_url) {
+                $clean_url = nc_clean_image_url($main_image_url);
+                if ($clean_url) {
+                    // 로컬 다운로드 시도, 실패 시 원본 URL 유지
+                    $downloaded = nc_download_image($clean_url, $post_id . '_main', 'reddit');
+                    $image_data['image'] = $downloaded ? $downloaded['local_url'] : $clean_url;
                 }
             }
+        } catch (Exception $e) {
+            nc_log("이미지 처리 중 오류 발생: {$post_id} - " . $e->getMessage());
         }
         
         return $image_data;

@@ -11,6 +11,8 @@ class NC_Settings {
         'nc_google_news_country',
         'nc_google_news_language',
         'nc_max_items',
+        'nc_download_images',
+        'nc_image_download_timeout',
     ];
 
     public static function render_page() {
@@ -47,6 +49,16 @@ class NC_Settings {
                         <td><input type="text" name="nc_google_news_language" value="<?php echo esc_attr(get_option('nc_google_news_language','en')); ?>" class="small-text"> (예: en, ko)</td></tr>
                     <tr><th>Max Items</th>
                         <td><input type="number" name="nc_max_items" value="<?php echo esc_attr(get_option('nc_max_items',20)); ?>" class="small-text" min="1" max="50"></td></tr>
+                    <tr><th>이미지 다운로드</th>
+                        <td>
+                            <label>
+                                <input type="checkbox" name="nc_download_images" value="1" <?php checked(get_option('nc_download_images', 1)); ?>>
+                                이미지를 로컬에 다운로드 (체크 해제 시 원본 URL만 사용)
+                            </label>
+                        </td>
+                    </tr>
+                    <tr><th>이미지 다운로드 타임아웃</th>
+                        <td><input type="number" name="nc_image_download_timeout" value="<?php echo esc_attr(get_option('nc_image_download_timeout',30)); ?>" class="small-text" min="10" max="120"> 초</td></tr>
                 </table>
                 <p><button class="button button-primary">저장</button></p>
             </form>
