@@ -369,7 +369,7 @@
         flex-direction: column;
         align-items: stretch;
         gap: 0;
-        height: 200px; /* 고정 높이로 일관된 그리드 */
+        height: 240px; /* 200px에서 240px로 증가 */
         transition: all 0.3s ease;
     }
     
@@ -414,13 +414,13 @@
     .nc-reddit-news.nc-layout-grid .nc-post-title {
         font-size: 1rem;
         margin-bottom: 10px;
-        line-height: 1.3;
+        line-height: 1.4;
         display: -webkit-box;
-        -webkit-line-clamp: 3;
-        line-clamp: 3;
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        height: 3.9em; /* 3줄 고정 높이 */
+        height: 5.6em; /* 4줄을 위한 높이 증가 (1.4 * 4) */
     }
     
     .nc-reddit-news.nc-layout-grid .nc-post-excerpt {
@@ -429,11 +429,11 @@
         line-height: 1.4;
         opacity: 0.7;
         display: -webkit-box;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        height: 2.8em; /* 2줄 고정 높이 */
+        height: 4.2em; /* 3줄을 위한 높이 증가 (1.4 * 3) */
     }
     
     .nc-reddit-news.nc-layout-grid .nc-post-meta {
