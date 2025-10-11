@@ -1,6 +1,6 @@
 /* News Collector Shortcode Styles */
 
-.nc-reddit-topics {
+.nc-reddit-topics, .nc-reddit-news {
     max-width: 100%;
     margin: 20px 0;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -342,6 +342,81 @@
 
 .nc-time {
     color: #818384 !important;
+}
+
+/* Reddit News Specific Styles - Text-only layout */
+.nc-reddit-news .nc-post-card.nc-text-only {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 16px 0;
+    border-bottom: 1px solid;
+    border-radius: 0;
+}
+
+.nc-theme-dark .nc-reddit-news .nc-post-card.nc-text-only {
+    border-bottom-color: #474748;
+}
+
+.nc-theme-light .nc-reddit-news .nc-post-card.nc-text-only {
+    border-bottom-color: #e9ecef;
+}
+
+.nc-reddit-news .nc-post-card.nc-text-only:last-child {
+    border-bottom: none;
+}
+
+.nc-reddit-news .nc-post-card.nc-text-only:hover {
+    transform: none;
+    background: rgba(255, 107, 53, 0.05);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 0 -16px;
+}
+
+.nc-reddit-news .nc-post-card.nc-text-only .nc-post-content {
+    padding: 0;
+}
+
+.nc-reddit-news .nc-post-title {
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+}
+
+.nc-reddit-news .nc-post-excerpt {
+    margin: 8px 0 12px 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    opacity: 0.8;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.nc-reddit-news .nc-post-meta {
+    gap: 16px;
+    margin-top: 8px;
+}
+
+.nc-reddit-news .nc-post-meta > span {
+    background: transparent;
+    padding: 0;
+    font-size: 0.85rem;
+}
+
+.nc-reddit-news .nc-subreddit {
+    background: rgba(255, 107, 53, 0.15);
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+
+.nc-reddit-news .nc-stats {
+    display: flex;
+    gap: 12px;
 }
 
 /* Footer */

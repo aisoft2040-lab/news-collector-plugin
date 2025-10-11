@@ -280,7 +280,6 @@ class NC_Shortcodes {
         
         $layout_class = $atts['layout'] === 'list' ? 'nc-layout-list' : 'nc-layout-grid';
         $theme_class = $atts['theme'] === 'light' ? 'nc-theme-light' : 'nc-theme-dark';
-        $show_images = $atts['show_images'] === 'true';
         $auto_refresh = $atts['auto_refresh'] === 'true';
         
         ob_start();
@@ -305,36 +304,7 @@ class NC_Shortcodes {
             
             <div class="nc-posts-container" id="nc-news-container">
                 <?php foreach ($posts as $post): ?>
-                    <article class="nc-post-card <?php echo (!empty($post['has_image']) && $post['has_image']) ? 'nc-has-image' : 'nc-no-image'; ?>">
-                        <?php if ($show_images): ?>
-                            <?php 
-                            $image_url = '';
-                            $has_real_image = false;
-                            
-                            if (!empty($post['image'])) {
-                                $image_url = $post['image'];
-                                $has_real_image = true;
-                            } elseif (!empty($post['thumbnail']) && !in_array($post['thumbnail'], ['self', 'default', 'nsfw', 'spoiler'])) {
-                                $image_url = $post['thumbnail'];
-                                $has_real_image = true;
-                            }
-                            ?>
-                            
-                            <?php if ($image_url): ?>
-                                <div class="nc-post-image">
-                                    <img src="<?php echo esc_url($image_url); ?>" 
-                                         alt="<?php echo esc_attr($post['title'] ?? 'News image'); ?>"
-                                         loading="lazy"
-                                         onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'nc-post-placeholder\'><div class=\'nc-placeholder-icon\'>📰</div><span class=\'nc-placeholder-text\'>News</span></div>';">
-                                </div>
-                            <?php else: ?>
-                                <div class="nc-post-placeholder">
-                                    <div class="nc-placeholder-icon">📰</div>
-                                    <span class="nc-placeholder-text">Reddit News</span>
-                                </div>
-                            <?php endif; ?>
-                        <?php endif; ?>
-                        
+                    <article class="nc-post-card nc-text-only">
                         <div class="nc-post-content">
                             <h4 class="nc-post-title">
                                 <a href="<?php echo esc_url($post['url'] ?? '#'); ?>" 

@@ -148,8 +148,8 @@ class NC_Reddit_Collector {
                 $p = $post['data'] ?? [];
                 if (!$p) continue;
                 
-                // 이미지 처리
-                $image_data = $this->processPostImages($p, 'reddit_news_' . ($index + 1));
+                // 이미지 처리 - 뉴스에서는 비활성화
+                // $image_data = $this->processPostImages($p, 'reddit_news_' . ($index + 1));
                 
                 $formatted[] = [
                     'rank'        => $index + 1,
@@ -161,9 +161,9 @@ class NC_Reddit_Collector {
                     'created_utc' => $p['created_utc'] ?? time(),
                     'domain'      => $p['domain'] ?? '',
                     'subreddit'   => $p['subreddit'] ?? 'news',
-                    'thumbnail'   => $image_data['thumbnail'] ?? '',
-                    'image'       => $image_data['image'] ?? '',
-                    'has_image'   => !empty($image_data['image']) || !empty($image_data['thumbnail']),
+                    // 'thumbnail'   => $image_data['thumbnail'] ?? '',
+                    // 'image'       => $image_data['image'] ?? '',
+                    // 'has_image'   => !empty($image_data['image']) || !empty($image_data['thumbnail']),
                     'selftext'    => $p['selftext'] ?? '',
                 ];
             }
