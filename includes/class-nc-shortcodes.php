@@ -1,0 +1,208 @@
+<?php
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+class NC_Shortcodes {
+    
+    public function __construct() {
+        add_shortcode('reddit_topics', [$this, 'render_reddit_topics']);
+        add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets']);
+    }
+    
+    public function enqueue_frontend_assets() {
+        // 현재 페이지에서 shortcode가 사용되는지 확인
+        global $post;
+        if (is_a($post, 'WP_Post') && has_shortcode($post->post_content, 'reddit_topics')) {
+            wp_enqueue_style(
+                'nc-shortcode-style',
+                NC_PLUGIN_URL . 'assets/css/shortcode.css',
+                [],
+                NC_VERSION
+            );
+            
+            wp_enqueue_script(
+                'nc-shortcode-script',
+                NC_PLUGIN_URL . 'assets/js/shortcode.js',
+                ['jquery'],
+                NC_VERSION,
+                true
+            );
+            
+            // AJAX 설정을 JavaScript에 전달
+            wp_localize_script('nc-shortcode-script', 'ncShortcode', [
+                'ajaxUrl' => admin_url('admin-ajax.php'),
+                'nonce' => wp_create_nonce('nc_shortcode_nonce'),
+                'dataPath' => wp_upload_dir()['baseurl'] . '/news-collector/data/'
+            ]);
+        }
+    }
+    
+    public function render_reddit_topics($atts) {
+        $atts = shortcode_atts([
+            'limit' => 20,
+            'layout' => 'grid', // grid, list
+            'show_images' => 'true',
+            'auto_refresh' => 'false',
+            'subreddit' => '', // 특정 서브레딧만 표시
+            'min_score' => 0, // 최소 점수
+            'theme' => 'dark' // dark, light
+        ], $atts);
+        
+        // 데이터 로드
+        $reddit_data = $this->get_reddit_data($atts);
+        
+        // HTML 생성
+        return $this->generate_html($reddit_data, $atts);
+    }
+    
+    private function get_reddit_data($atts) {
+        // 업로드 디렉토리의 JSON 파일 읽기
+        $upload_dir = wp_upload_dir();
+        $file_path = $upload_dir['basedir'] . '/news-collector/data/reddittopic.json';
+        
+        if (!file_exists($file_path)) {
+            return [];
+        }
+        
+        $data = json_decode(file_get_contents($file_path), true);
+        if (!$data || !is_array($data)) {
+            return [];
+        }
+        
+        $posts = $data;
+        
+        // 최소 점수 필터링
+        $min_score = intval($atts['min_score']);
+        if ($min_score > 0) {
+            $posts = array_filter($posts, function($post) use ($min_score) {
+                return (intval($post['score'] ?? 0)) >= $min_score;
+            });
+        }
+        
+        // 특정 서브레딧 필터링
+        if (!empty($atts['subreddit'])) {
+            $posts = array_filter($posts, function($post) use ($atts) {
+                return isset($post['subreddit']) && 
+                       strtolower($post['subreddit']) === strtolower($atts['subreddit']);
+            });
+        }
+        
+        // 제한 적용
+        $limit = intval($atts['limit']);
+        if ($limit > 0) {
+            $posts = array_slice($posts, 0, $limit);
+        }
+        
+        return array_values($posts); // 인덱스 재정렬
+    }
+    
+    private function generate_html($posts, $atts) {
+        if (empty($posts)) {
+            return '<div class="nc-reddit-topics nc-no-data">
+                        <p>📭 No Reddit topics available at the moment.</p>
+                        <small>Data will be available after the first collection runs.</small>
+                    </div>';
+        }
+        
+        $layout_class = $atts['layout'] === 'list' ? 'nc-layout-list' : 'nc-layout-grid';
+        $theme_class = $atts['theme'] === 'light' ? 'nc-theme-light' : 'nc-theme-dark';
+        $show_images = $atts['show_images'] === 'true';
+        $auto_refresh = $atts['auto_refresh'] === 'true';
+        
+        ob_start();
+        ?>
+        <div class="nc-reddit-topics <?php echo esc_attr($layout_class . ' ' . $theme_class); ?>" 
+             data-auto-refresh="<?php echo $auto_refresh ? 'true' : 'false'; ?>">
+            
+            <div class="nc-header">
+                <h3 class="nc-title">
+                    🔥 Reddit Hot Topics
+                    <?php if (!empty($atts['subreddit'])): ?>
+                        <span class="nc-subtitle">from r/<?php echo esc_html($atts['subreddit']); ?></span>
+                    <?php endif; ?>
+                </h3>
+                <div class="nc-meta">
+                    <span class="nc-count"><?php echo count($posts); ?> posts</span>
+                    <?php if ($auto_refresh): ?>
+                        <span class="nc-auto-refresh">🔄 Auto-refresh enabled</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            
+            <div class="nc-posts-container" id="nc-posts-container">
+                <?php foreach ($posts as $post): ?>
+                    <article class="nc-post-card">
+                        <div class="nc-post-header">
+                            <span class="nc-rank"><?php echo intval($post['rank'] ?? 0); ?></span>
+                            <span class="nc-subreddit">r/<?php echo esc_html($post['subreddit'] ?? ''); ?></span>
+                        </div>
+                        
+                        <?php if ($show_images && !empty($post['thumbnail']) && $post['thumbnail'] !== 'self'): ?>
+                            <div class="nc-post-thumbnail">
+                                <img src="<?php echo esc_url($post['thumbnail']); ?>" 
+                                     alt="<?php echo esc_attr($post['title'] ?? ''); ?>"
+                                     loading="lazy">
+                            </div>
+                        <?php endif; ?>
+                        
+                        <div class="nc-post-content">
+                            <h4 class="nc-post-title">
+                                <a href="<?php echo esc_url($post['url'] ?? '#'); ?>" 
+                                   target="_blank" rel="noopener noreferrer">
+                                    <?php echo esc_html($post['title'] ?? ''); ?>
+                                </a>
+                            </h4>
+                            
+                            <div class="nc-post-meta">
+                                <span class="nc-score" title="Upvotes">
+                                    👍 <?php echo $this->format_number(intval($post['score'] ?? 0)); ?>
+                                </span>
+                                <span class="nc-comments" title="Comments">
+                                    💬 <?php echo $this->format_number(intval($post['comments'] ?? 0)); ?>
+                                </span>
+                                <span class="nc-author" title="Author">
+                                    👤 u/<?php echo esc_html($post['author'] ?? ''); ?>
+                                </span>
+                                <span class="nc-time" title="Posted">
+                                    🕒 <?php echo $this->time_ago($post['created_utc'] ?? time()); ?>
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+            
+            <div class="nc-footer">
+                <p class="nc-update-time" id="nc-update-time">
+                    Last updated: <?php echo current_time('M j, Y \a\t g:i A'); ?>
+                </p>
+            </div>
+        </div>
+        <?php
+        return ob_get_clean();
+    }
+    
+    private function time_ago($timestamp) {
+        $time_ago = time() - intval($timestamp);
+        
+        if ($time_ago < 60) return 'just now';
+        if ($time_ago < 3600) return floor($time_ago / 60) . 'm ago';
+        if ($time_ago < 86400) return floor($time_ago / 3600) . 'h ago';
+        if ($time_ago < 2592000) return floor($time_ago / 86400) . 'd ago';
+        
+        return date('M j, Y', $timestamp);
+    }
+    
+    private function format_number($num) {
+        if ($num >= 1000000) {
+            return number_format($num / 1000000, 1) . 'M';
+        } elseif ($num >= 1000) {
+            return number_format($num / 1000, 1) . 'K';
+        }
+        return number_format($num);
+    }
+}
+
+// 초기화
+new NC_Shortcodes();
