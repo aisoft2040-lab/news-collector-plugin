@@ -628,7 +628,7 @@ function nc_render_category_news($atts) {
                             </a>
                         </h4>
                         
-                        <?php if (!empty($post['description'])): ?>
+                        <?php if (!empty($post['description']) && $atts['layout'] === 'list'): ?>
                             <div class="nc-post-excerpt">
                                 <?php echo esc_html(wp_trim_words($post['description'], 30)); ?>
                             </div>
