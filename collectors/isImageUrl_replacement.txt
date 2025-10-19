@@ -1,0 +1,37 @@
+    /**
+     * URL이 이미지인지 확인 (개선된 버전)
+     */
+    private function isImageUrl($url) {
+        if (empty($url)) {
+            return false;
+        }
+        
+        // 이미지 확장자
+        $image_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif'];
+        
+        $parsed = parse_url($url);
+        $path = $parsed['path'] ?? '';
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        
+        // 확장자 확인
+        if (in_array($extension, $image_extensions)) {
+            return true;
+        }
+        
+        // 알려진 이미지 호스팅 도메인
+        $image_hosts = [
+            'i.redd.it', 'preview.redd.it', 'external-preview.redd.it',
+            'i.imgur.com', 'imgur.com/gallery', 'imgur.com/a/',
+            'media.giphy.com', 'i.giphy.com', 'media.tenor.com',
+            'gfycat.com', 'redgifs.com', 'flickr.com'
+        ];
+        
+        foreach ($image_hosts as $host) {
+            if (str_contains($url, $host)) {
+                return true;
+            }
+        }
+        
+        return false;
+    }
+}

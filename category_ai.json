@@ -1,0 +1,112 @@
+[
+    {
+        "rank": 1,
+        "title": "OpenAI Announces GPT-5 with Revolutionary Multimodal Capabilities",
+        "description": "OpenAI has unveiled GPT-5, featuring enhanced reasoning abilities and seamless integration across text, image, audio, and video modalities.",
+        "url": "https://venturebeat.com/ai/openai-announces-gpt-5-revolutionary-multimodal/",
+        "source_name": "VentureBeat",
+        "author": "Kyle Wiggers",
+        "published_date": "2024-01-15 10:30:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/openai-gpt5-announcement.jpg",
+        "has_image": true
+    },
+    {
+        "rank": 2,
+        "title": "Google's Gemini AI Achieves Human-Level Performance in Complex Reasoning Tasks",
+        "description": "Google DeepMind reports that Gemini Ultra has reached human-level performance on the MMLU benchmark, marking a significant milestone in AI development.",
+        "url": "https://venturebeat.com/ai/google-gemini-human-level-reasoning/",
+        "source_name": "VentureBeat",
+        "author": "Dean Takahashi",
+        "published_date": "2024-01-15 09:15:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/google-gemini-ai.jpg",
+        "has_image": true
+    },
+    {
+        "rank": 3,
+        "title": "Microsoft Copilot Integration Expands to All Microsoft 365 Applications",
+        "description": "Microsoft announces comprehensive Copilot integration across the entire Microsoft 365 suite, promising to revolutionize workplace productivity.",
+        "url": "https://venturebeat.com/ai/microsoft-copilot-365-integration/",
+        "source_name": "VentureBeat",
+        "author": "Michael Nuñez",
+        "published_date": "2024-01-15 08:45:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/microsoft-copilot-365.jpg",
+        "has_image": true
+    },
+    {
+        "rank": 4,
+        "title": "Anthropic's Claude 3 Shows Superior Performance in Coding and Mathematics",
+        "description": "Anthropic releases Claude 3, demonstrating exceptional capabilities in code generation, mathematical problem-solving, and scientific reasoning.",
+        "url": "https://venturebeat.com/ai/anthropic-claude-3-coding-mathematics/",
+        "source_name": "VentureBeat",
+        "author": "Sharon Goldman",
+        "published_date": "2024-01-15 07:30:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/anthropic-claude-3.jpg",
+        "has_image": true
+    },
+    {
+        "rank": 5,
+        "title": "AI Startup Funding Reaches Record $50 Billion in 2024 First Quarter",
+        "description": "Venture capital investment in AI startups has surged to unprecedented levels, with over $50 billion invested in the first quarter of 2024 alone.",
+        "url": "https://venturebeat.com/ai/ai-startup-funding-record-50-billion/",
+        "source_name": "VentureBeat",
+        "author": "Chris Metinko",
+        "published_date": "2024-01-15 06:00:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/ai-funding-chart.jpg",
+        "has_image": true
+    },
+    {
+        "rank": 6,
+        "title": "Meta's AI Research Lab Develops Breakthrough in Real-Time Language Translation",
+        "description": "Meta AI researchers unveil a new neural architecture that enables real-time translation across 100+ languages with unprecedented accuracy.",
+        "url": "https://venturebeat.com/ai/meta-ai-real-time-translation-breakthrough/",
+        "source_name": "VentureBeat",
+        "author": "Emil Protalinski",
+        "published_date": "2024-01-14 16:20:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/meta-ai-translation.jpg",
+        "has_image": true
+    },
+    {
+        "rank": 7,
+        "title": "NVIDIA's New H200 GPU Accelerates AI Training by 300% Over Previous Generation",
+        "description": "NVIDIA announces the H200 Tensor Core GPU, offering unprecedented performance improvements for large language model training and inference.",
+        "url": "https://venturebeat.com/ai/nvidia-h200-gpu-ai-training-300-percent/",
+        "source_name": "VentureBeat",
+        "author": "Dean Takahashi",
+        "published_date": "2024-01-14 14:45:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/nvidia-h200-gpu.jpg",
+        "has_image": true
+    },
+    {
+        "rank": 8,
+        "title": "OpenAI Introduces Custom GPT Store for Enterprise Solutions",
+        "description": "OpenAI launches a dedicated marketplace for custom GPT models, allowing enterprises to build and deploy specialized AI solutions.",
+        "url": "https://venturebeat.com/ai/openai-custom-gpt-store-enterprise/",
+        "source_name": "VentureBeat",
+        "author": "Kyle Wiggers",
+        "published_date": "2024-01-14 13:15:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/openai-gpt-store.jpg",
+        "has_image": true
+    },
+    {
+        "rank": 9,
+        "title": "AI Ethics Board Proposes New Global Standards for Responsible AI Development",
+        "description": "An international consortium of AI researchers and ethicists releases comprehensive guidelines for responsible AI development and deployment.",
+        "url": "https://venturebeat.com/ai/ai-ethics-global-standards-responsible-development/",
+        "source_name": "VentureBeat",
+        "author": "Sharon Goldman",
+        "published_date": "2024-01-14 11:30:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/ai-ethics-standards.jpg",
+        "has_image": true
+    },
+    {
+        "rank": 10,
+        "title": "Amazon's Alexa Gets Major AI Upgrade with Advanced Conversational Abilities",
+        "description": "Amazon rolls out a significant update to Alexa, incorporating advanced language models for more natural and context-aware conversations.",
+        "url": "https://venturebeat.com/ai/amazon-alexa-ai-upgrade-conversational/",
+        "source_name": "VentureBeat",
+        "author": "Michael Nuñez",
+        "published_date": "2024-01-14 09:45:00",
+        "image_url": "https://venturebeat.com/wp-content/uploads/2024/01/amazon-alexa-ai.jpg",
+        "has_image": true
+    }
+]

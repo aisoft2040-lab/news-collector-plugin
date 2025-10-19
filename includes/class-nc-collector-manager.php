@@ -3,6 +3,7 @@ if (!defined('ABSPATH')) exit;
 
 require_once NC_PLUGIN_DIR . 'collectors/class-reddit-collector.php';
 require_once NC_PLUGIN_DIR . 'collectors/class-google-news-collector.php';
+require_once NC_PLUGIN_DIR . 'collectors/class-category-news-collector.php';
 
 class NC_Collector_Manager {
 
@@ -35,6 +36,14 @@ class NC_Collector_Manager {
                     case 'google_news_au':
                         $g = new NC_Google_News_Collector();
                         $results['google_news_au'] = $g->fetchHotNewsByCountry('au', min($limit,20), get_option('nc_google_news_language','en'));
+                        break;
+                    case 'category_ai':
+                        $c = new NC_Category_News_Collector();
+                        $results['category_ai'] = $c->collect_ai_news($limit);
+                        break;
+                    case 'category_economy':
+                        $c = new NC_Category_News_Collector();
+                        $results['category_economy'] = $c->collect_economy_news($limit);
                         break;
                 }
             } catch (Exception $e) {
