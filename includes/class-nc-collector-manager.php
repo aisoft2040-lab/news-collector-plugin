@@ -39,7 +39,11 @@ class NC_Collector_Manager {
                         break;
                     case 'category_ai':
                         $c = new NC_Category_News_Collector();
-                        $results['category_ai'] = $c->collect_ai_news();
+                        $results['category_ai'] = $c->collect_ai_news($limit);
+                        break;
+                    case 'category_economy':
+                        $c = new NC_Category_News_Collector();
+                        $results['category_economy'] = $c->collect_economy_news($limit);
                         break;
                 }
             } catch (Exception $e) {

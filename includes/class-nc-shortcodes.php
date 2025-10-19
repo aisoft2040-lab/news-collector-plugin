@@ -54,7 +54,8 @@ class NC_Shortcodes {
             'auto_refresh' => 'false',
             'subreddit' => '', // 특정 서브레딧만 표시
             'min_score' => 0, // 최소 점수
-            'theme' => 'dark' // dark, light
+            'theme' => 'dark', // dark, light
+            'more_url' => 'https://aisoft.au/reddit-hot-topic/' // more 버튼 링크
         ], $atts);
         
         // 데이터 로드
@@ -72,7 +73,8 @@ class NC_Shortcodes {
             'auto_refresh' => 'false',
             'subreddit' => '', // 특정 서브레딧만 표시
             'min_score' => 0, // 최소 점수
-            'theme' => 'dark' // dark, light
+            'theme' => 'dark', // dark, light
+            'more_url' => 'https://aisoft.au/reddit-hot-news/' // more 버튼 링크
         ], $atts);
         
         // 데이터 로드
@@ -188,18 +190,25 @@ class NC_Shortcodes {
              data-auto-refresh="<?php echo $auto_refresh ? 'true' : 'false'; ?>">
             
             <div class="nc-header">
-                <h3 class="nc-title">
-                    🔥 Reddit Hot Topics
-                    <?php if (!empty($atts['subreddit'])): ?>
-                        <span class="nc-subtitle">from r/<?php echo esc_html($atts['subreddit']); ?></span>
-                    <?php endif; ?>
-                </h3>
-                <div class="nc-meta">
-                    <span class="nc-count"><?php echo count($posts); ?> posts</span>
-                    <?php if ($auto_refresh): ?>
-                        <span class="nc-auto-refresh">🔄 Auto-refresh enabled</span>
-                    <?php endif; ?>
+                <div class="nc-header-left">
+                    <h3 class="nc-title">
+                        🔥 Reddit Hot Topics
+                        <?php if (!empty($atts['subreddit'])): ?>
+                            <span class="nc-subtitle">from r/<?php echo esc_html($atts['subreddit']); ?></span>
+                        <?php endif; ?>
+                    </h3>
+                    <div class="nc-meta">
+                        <span class="nc-count"><?php echo count($posts); ?> posts</span>
+                        <?php if ($auto_refresh): ?>
+                            <span class="nc-auto-refresh">🔄 Auto-refresh enabled</span>
+                        <?php endif; ?>
+                    </div>
                 </div>
+                <?php if (!empty($atts['more_url'])): ?>
+                    <div class="nc-header-right">
+                        <a href="<?php echo esc_url($atts['more_url']); ?>" class="nc-more-button" target="_blank" rel="noopener noreferrer">more →</a>
+                    </div>
+                <?php endif; ?>
             </div>
             
             <div class="nc-posts-container" id="nc-posts-container">
@@ -287,6 +296,7 @@ class NC_Shortcodes {
         $layout_class = $atts['layout'] === 'list' ? 'nc-layout-list' : 'nc-layout-grid';
         $theme_class = $atts['theme'] === 'light' ? 'nc-theme-light' : 'nc-theme-dark';
         $auto_refresh = $atts['auto_refresh'] === 'true';
+        $show_images = $atts['show_images'] === 'true';
         
         ob_start();
         ?>
@@ -294,26 +304,64 @@ class NC_Shortcodes {
              data-auto-refresh="<?php echo $auto_refresh ? 'true' : 'false'; ?>">
             
             <div class="nc-header">
-                <h3 class="nc-title">
-                    📰 Reddit News
-                    <?php if (!empty($atts['subreddit'])): ?>
-                        <span class="nc-subtitle">from r/<?php echo esc_html($atts['subreddit']); ?></span>
-                    <?php endif; ?>
-                </h3>
-                <div class="nc-meta">
-                    <span class="nc-count"><?php echo count($posts); ?> articles</span>
-                    <?php if ($auto_refresh): ?>
-                        <span class="nc-auto-refresh">🔄 Auto-refresh enabled</span>
-                    <?php endif; ?>
+                <div class="nc-header-left">
+                    <h3 class="nc-title">
+                        📰 Reddit News
+                        <?php if (!empty($atts['subreddit'])): ?>
+                            <span class="nc-subtitle">from r/<?php echo esc_html($atts['subreddit']); ?></span>
+                        <?php endif; ?>
+                    </h3>
+                    <div class="nc-meta">
+                        <span class="nc-count"><?php echo count($posts); ?> articles</span>
+                        <?php if ($auto_refresh): ?>
+                            <span class="nc-auto-refresh">🔄 Auto-refresh enabled</span>
+                        <?php endif; ?>
+                    </div>
                 </div>
+                <?php if (!empty($atts['more_url'])): ?>
+                    <div class="nc-header-right">
+                        <a href="<?php echo esc_url($atts['more_url']); ?>" class="nc-more-button" target="_blank" rel="noopener noreferrer">more →</a>
+                    </div>
+                <?php endif; ?>
             </div>
             
             <div class="nc-posts-container" id="nc-news-container">
                 <?php foreach ($posts as $post): ?>
-                    <article class="nc-post-card nc-text-only">
+                    <?php 
+                    // 이미지 URL 확인
+                    $image_url = '';
+                    $has_image = false;
+                    
+                    if ($show_images) {
+                        if (!empty($post['image'])) {
+                            $image_url = $post['image'];
+                            $has_image = true;
+                        } elseif (!empty($post['thumbnail']) && !in_array($post['thumbnail'], ['self', 'default', 'nsfw', 'spoiler', ''])) {
+                            $image_url = $post['thumbnail'];
+                            $has_image = true;
+                        }
+                    }
+                    
+                    $card_class = $has_image ? 'nc-has-image' : 'nc-no-image nc-text-only';
+                    ?>
+                    <article class="nc-post-card <?php echo esc_attr($card_class); ?>">
                         <div class="nc-post-header">
                             <span class="nc-rank"><?php echo intval($post['rank'] ?? 0); ?></span>
                         </div>
+                        
+                        <?php if ($has_image && $image_url): ?>
+                            <div class="nc-post-image">
+                                <img src="<?php echo esc_url($image_url); ?>" 
+                                     alt="<?php echo esc_attr($post['title'] ?? ''); ?>"
+                                     loading="lazy"
+                                     onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'nc-post-placeholder\'><div class=\'nc-placeholder-icon\'>📰</div><span class=\'nc-placeholder-text\'>News</span></div>';">
+                            </div>
+                        <?php elseif ($show_images): ?>
+                            <div class="nc-post-placeholder">
+                                <div class="nc-placeholder-icon">📰</div>
+                                <span class="nc-placeholder-text">Reddit News</span>
+                            </div>
+                        <?php endif; ?>
                         
                         <div class="nc-post-content">
                             <h4 class="nc-post-title">
@@ -384,7 +432,8 @@ class NC_Shortcodes {
             'layout' => 'grid', // grid, list
             'show_images' => 'true',
             'auto_refresh' => 'false',
-            'theme' => 'dark' // dark, light
+            'theme' => 'dark', // dark, light
+            'more_url' => 'https://aisoft.au/hot-news-world/' // more 버튼 링크
         ], $atts);
         
         // 데이터 로드
@@ -400,7 +449,8 @@ class NC_Shortcodes {
             'layout' => 'grid', // grid, list
             'show_images' => 'true',
             'auto_refresh' => 'false',
-            'theme' => 'dark' // dark, light
+            'theme' => 'dark', // dark, light
+            'more_url' => 'https://aisoft.au/hot-news-australia/' // more 버튼 링크
         ], $atts);
         
         // 데이터 로드
@@ -481,15 +531,22 @@ class NC_Shortcodes {
              data-auto-refresh="<?php echo $auto_refresh ? 'true' : 'false'; ?>">
             
             <div class="nc-header">
-                <h3 class="nc-title">
-                    <?php echo $title_text; ?>
-                </h3>
-                <div class="nc-meta">
-                    <span class="nc-count"><?php echo count($posts); ?> articles</span>
-                    <?php if ($auto_refresh): ?>
-                        <span class="nc-auto-refresh">🔄 Auto-refresh enabled</span>
-                    <?php endif; ?>
+                <div class="nc-header-left">
+                    <h3 class="nc-title">
+                        <?php echo $title_text; ?>
+                    </h3>
+                    <div class="nc-meta">
+                        <span class="nc-count"><?php echo count($posts); ?> articles</span>
+                        <?php if ($auto_refresh): ?>
+                            <span class="nc-auto-refresh">🔄 Auto-refresh enabled</span>
+                        <?php endif; ?>
+                    </div>
                 </div>
+                <?php if (!empty($atts['more_url'])): ?>
+                    <div class="nc-header-right">
+                        <a href="<?php echo esc_url($atts['more_url']); ?>" class="nc-more-button" target="_blank" rel="noopener noreferrer">more →</a>
+                    </div>
+                <?php endif; ?>
             </div>
             
             <div class="nc-posts-container" id="nc-google-news-container">
@@ -551,8 +608,19 @@ function nc_render_category_news($atts) {
         'limit' => 20,
         'layout' => 'grid',
         'show_images' => 'true',
-        'theme' => 'dark'
+        'theme' => 'dark',
+        'more_url' => '' // more 버튼 링크 (비어있으면 카테고리별 기본 URL 사용)
     ], $atts);
+    
+    // 카테고리별 기본 URL 설정
+    if (empty($atts['more_url'])) {
+        $default_urls = [
+            'ai' => 'https://aisoft.au/ai-hot-topic/',
+            'economy' => 'https://aisoft.au/economy/',
+            'security' => 'https://aisoft.au/security/'
+        ];
+        $atts['more_url'] = isset($default_urls[$atts['category']]) ? $default_urls[$atts['category']] : '';
+    }
     
     // 데이터 로드
     $upload_dir = wp_upload_dir();
@@ -589,18 +657,33 @@ function nc_render_category_news($atts) {
     $show_images = $atts['show_images'] === 'true';
     
     $category_name = ucfirst($atts['category']);
-    $title_icon = $atts['category'] === 'ai' ? '🤖' : '📰';
+    
+    // 카테고리별 아이콘 설정
+    $category_icons = [
+        'ai' => '🤖',
+        'economy' => '📈',
+        'security' => '🔒',
+        'tech' => '💻'
+    ];
+    $title_icon = isset($category_icons[$atts['category']]) ? $category_icons[$atts['category']] : '📰';
     
     ob_start();
     ?>
     <div class="nc-category-news <?php echo esc_attr($layout_class . ' ' . $theme_class); ?>">
         <div class="nc-header">
-            <h3 class="nc-title">
-                <?php echo $title_icon; ?> <?php echo esc_html($category_name); ?> News
-            </h3>
-            <div class="nc-meta">
-                <span class="nc-count"><?php echo count($posts); ?> articles</span>
+            <div class="nc-header-left">
+                <h3 class="nc-title">
+                    <?php echo $title_icon; ?> <?php echo esc_html($category_name); ?> News
+                </h3>
+                <div class="nc-meta">
+                    <span class="nc-count"><?php echo count($posts); ?> articles</span>
+                </div>
             </div>
+            <?php if (!empty($atts['more_url'])): ?>
+                <div class="nc-header-right">
+                    <a href="<?php echo esc_url($atts['more_url']); ?>" class="nc-more-button" target="_blank" rel="noopener noreferrer">more →</a>
+                </div>
+            <?php endif; ?>
         </div>
         
         <div class="nc-posts-container">

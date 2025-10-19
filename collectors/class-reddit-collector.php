@@ -89,8 +89,14 @@ class NC_Reddit_Collector {
                 $p = $post['data'] ?? [];
                 if (!$p) continue;
                 
-                // 이미지 처리
-                $image_data = $this->processPostImages($p, 'reddit_topic_' . ($index + 1));
+                // 이미지 처리 (실패해도 토픽은 계속 수집)
+                $image_data = ['thumbnail' => '', 'image' => ''];
+                try {
+                    $image_data = $this->processPostImages($p, 'reddit_topic_' . ($index + 1));
+                } catch (Exception $e) {
+                    nc_log("Reddit Topic 이미지 처리 실패 (계속 진행): " . $e->getMessage());
+                    // 이미지 없이 계속 진행
+                }
                 
                 $formatted[] = [
                     'rank'        => $index + 1,
@@ -148,8 +154,14 @@ class NC_Reddit_Collector {
                 $p = $post['data'] ?? [];
                 if (!$p) continue;
                 
-                // 이미지 처리 - 뉴스에서는 비활성화
-                // $image_data = $this->processPostImages($p, 'reddit_news_' . ($index + 1));
+                // 이미지 처리 (실패해도 뉴스는 계속 수집)
+                $image_data = ['thumbnail' => '', 'image' => ''];
+                try {
+                    $image_data = $this->processPostImages($p, 'reddit_news_' . ($index + 1));
+                } catch (Exception $e) {
+                    nc_log("Reddit News 이미지 처리 실패 (계속 진행): " . $e->getMessage());
+                    // 이미지 없이 계속 진행
+                }
                 
                 $formatted[] = [
                     'rank'        => $index + 1,
@@ -161,9 +173,9 @@ class NC_Reddit_Collector {
                     'created_utc' => $p['created_utc'] ?? time(),
                     'domain'      => $p['domain'] ?? '',
                     'subreddit'   => $p['subreddit'] ?? 'news',
-                    // 'thumbnail'   => $image_data['thumbnail'] ?? '',
-                    // 'image'       => $image_data['image'] ?? '',
-                    // 'has_image'   => !empty($image_data['image']) || !empty($image_data['thumbnail']),
+                    'thumbnail'   => $image_data['thumbnail'] ?? '',
+                    'image'       => $image_data['image'] ?? '',
+                    'has_image'   => !empty($image_data['image']) || !empty($image_data['thumbnail']),
                     'selftext'    => $p['selftext'] ?? '',
                 ];
             }
@@ -176,7 +188,7 @@ class NC_Reddit_Collector {
     }
     
     /**
-     * Reddit 포스트 이미지 처리 (개선된 버전)
+     * Reddit 포스트 이미지 처리 (강력한 추출 버전)
      */
     private function processPostImages($post_data, $post_id) {
         $image_data = [
@@ -185,45 +197,174 @@ class NC_Reddit_Collector {
         ];
         
         try {
-            // 썸네일 처리
-            if (!empty($post_data['thumbnail'])) {
-                $thumbnail_url = nc_clean_image_url($post_data['thumbnail']);
-                if ($thumbnail_url) {
-                    // 로컬 다운로드 시도, 실패 시 원본 URL 유지
-                    $downloaded = nc_download_image($thumbnail_url, $post_id . '_thumb', 'reddit');
-                    $image_data['thumbnail'] = $downloaded ? $downloaded['local_url'] : $thumbnail_url;
+            // 1. 메인 이미지 추출 (다양한 소스)
+            $main_image_url = $this->extractBestImage($post_data);
+            
+            // 2. 썸네일 추출
+            $thumbnail_url = $this->extractThumbnail($post_data);
+            
+            // 3. Open Graph 메타데이터 추출 시도 (외부 링크만)
+            if (empty($main_image_url) && !empty($post_data['url']) && !$this->isRedditUrl($post_data['url'])) {
+                $og_image = $this->extractOpenGraphImage($post_data['url']);
+                if ($og_image) {
+                    $main_image_url = $og_image;
                 }
             }
             
-            // 대표 이미지 처리 (preview 또는 url_overridden_by_dest)
-            $main_image_url = '';
-            
-            // Reddit preview 이미지 확인 (가장 높은 품질)
-            if (!empty($post_data['preview']['images'][0]['source']['url'])) {
-                $main_image_url = html_entity_decode($post_data['preview']['images'][0]['source']['url']);
-            }
-            // url_overridden_by_dest 확인 (이미지 직링크)
-            elseif (!empty($post_data['url_overridden_by_dest'])) {
-                $main_image_url = $post_data['url_overridden_by_dest'];
-            }
-            // 일반 URL이 이미지인지 확인
-            elseif (!empty($post_data['url']) && $this->isImageUrl($post_data['url'])) {
-                $main_image_url = $post_data['url'];
-            }
-            
+            // 메인 이미지 설정
             if ($main_image_url) {
-                $clean_url = nc_clean_image_url($main_image_url);
-                if ($clean_url) {
-                    // 로컬 다운로드 시도, 실패 시 원본 URL 유지
-                    $downloaded = nc_download_image($clean_url, $post_id . '_main', 'reddit');
-                    $image_data['image'] = $downloaded ? $downloaded['local_url'] : $clean_url;
+                $image_data['image'] = $main_image_url;
+            }
+            
+            // 썸네일 설정
+            if ($thumbnail_url) {
+                $image_data['thumbnail'] = $thumbnail_url;
+                // 메인 이미지가 없으면 썸네일을 메인으로도 사용
+                if (empty($image_data['image'])) {
+                    $image_data['image'] = $thumbnail_url;
                 }
             }
+            
         } catch (Exception $e) {
             nc_log("이미지 처리 중 오류 발생: {$post_id} - " . $e->getMessage());
         }
         
         return $image_data;
+    }
+    
+    /**
+     * 최고 품질 이미지 추출
+     */
+    private function extractBestImage($post_data) {
+        try {
+            // 1. Reddit preview (최고 품질)
+            if (!empty($post_data['preview']['images'][0]['source']['url'])) {
+                return html_entity_decode($post_data['preview']['images'][0]['source']['url']);
+            }
+            
+            // 2. Reddit preview GIF variant
+            if (!empty($post_data['preview']['images'][0]['variants']['gif']['source']['url'])) {
+                return html_entity_decode($post_data['preview']['images'][0]['variants']['gif']['source']['url']);
+            }
+            
+            // 3. Reddit gallery 첫 번째 이미지
+            if (!empty($post_data['gallery_data']['items'][0]['media_id'])) {
+                $media_id = $post_data['gallery_data']['items'][0]['media_id'];
+                if (!empty($post_data['media_metadata'][$media_id]['s']['u'])) {
+                    return html_entity_decode($post_data['media_metadata'][$media_id]['s']['u']);
+                }
+            }
+            
+            // 4. url_overridden_by_dest (이미지 직링크)
+            if (!empty($post_data['url_overridden_by_dest']) && $this->isImageUrl($post_data['url_overridden_by_dest'])) {
+                return $post_data['url_overridden_by_dest'];
+            }
+            
+            // 5. 일반 URL이 이미지인 경우
+            if (!empty($post_data['url']) && $this->isImageUrl($post_data['url'])) {
+                return $post_data['url'];
+            }
+            
+            // 6. Crosspost 원본 이미지
+            if (!empty($post_data['crosspost_parent_list'][0])) {
+                return $this->extractBestImage($post_data['crosspost_parent_list'][0]);
+            }
+        } catch (Exception $e) {
+            nc_log("extractBestImage 실패: " . $e->getMessage());
+        }
+        
+        return '';
+    }
+    
+    /**
+     * 썸네일 추출
+     */
+    private function extractThumbnail($post_data) {
+        try {
+            // 1. Reddit 썸네일 (유효한 URL만)
+            if (!empty($post_data['thumbnail']) && 
+                !in_array($post_data['thumbnail'], ['self', 'default', 'nsfw', 'spoiler', 'image', '']) &&
+                filter_var($post_data['thumbnail'], FILTER_VALIDATE_URL)) {
+                return $post_data['thumbnail'];
+            }
+            
+            // 2. Preview 썸네일 (중간 크기)
+            if (!empty($post_data['preview']['images'][0]['resolutions'][2]['url'])) {
+                return html_entity_decode($post_data['preview']['images'][0]['resolutions'][2]['url']);
+            }
+            
+            // 3. Preview 썸네일 (작은 크기)
+            if (!empty($post_data['preview']['images'][0]['resolutions'][0]['url'])) {
+                return html_entity_decode($post_data['preview']['images'][0]['resolutions'][0]['url']);
+            }
+        } catch (Exception $e) {
+            nc_log("extractThumbnail 실패: " . $e->getMessage());
+        }
+        
+        return '';
+    }
+    
+    /**
+     * Open Graph 메타데이터에서 이미지 추출
+     */
+    private function extractOpenGraphImage($url) {
+        // 신뢰할 수 있는 뉴스 도메인만 처리
+        $trusted_domains = [
+            'bbc.com', 'cnn.com', 'nytimes.com', 'reuters.com', 
+            'theguardian.com', 'washingtonpost.com', 'apnews.com',
+            'bloomberg.com', 'cnbc.com', 'forbes.com', 'wsj.com',
+            'techcrunch.com', 'theverge.com', 'arstechnica.com'
+        ];
+        
+        $host = parse_url($url, PHP_URL_HOST);
+        $is_trusted = false;
+        
+        foreach ($trusted_domains as $domain) {
+            if (str_contains($host, $domain)) {
+                $is_trusted = true;
+                break;
+            }
+        }
+        
+        if (!$is_trusted) {
+            return '';
+        }
+        
+        try {
+            $response = wp_remote_get($url, [
+                'timeout' => 5,
+                'redirection' => 2,
+                'headers' => ['User-Agent' => 'Mozilla/5.0 (compatible; NewsCollector/1.0)']
+            ]);
+            
+            if (is_wp_error($response)) {
+                return '';
+            }
+            
+            $html = wp_remote_retrieve_body($response);
+            
+            // Open Graph 이미지
+            if (preg_match('/<meta\s+property=["\']og:image["\']\s+content=["\']([^"\']+)["\']/i', $html, $matches)) {
+                return $matches[1];
+            }
+            
+            // Twitter 카드 이미지
+            if (preg_match('/<meta\s+name=["\']twitter:image["\']\s+content=["\']([^"\']+)["\']/i', $html, $matches)) {
+                return $matches[1];
+            }
+            
+        } catch (Exception $e) {
+            nc_log("Open Graph 추출 실패: {$url}");
+        }
+        
+        return '';
+    }
+    
+    /**
+     * Reddit URL인지 확인
+     */
+    private function isRedditUrl($url) {
+        return str_contains($url, 'reddit.com') || str_contains($url, 'redd.it');
     }
     
     /**

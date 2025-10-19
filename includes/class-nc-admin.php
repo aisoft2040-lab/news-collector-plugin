@@ -49,12 +49,13 @@ class NC_Admin {
         <div class="wrap">
             <h1>News Collector Dashboard</h1>
             <p class="nc-actions">
-                <button class="button button-primary" onclick="NC_collect(['reddit_topic','reddit_news','google_news','google_news_au','category_ai'])">전체 수집</button>
+                <button class="button button-primary" onclick="NC_collect(['reddit_topic','reddit_news','google_news','google_news_au','category_ai','category_economy'])">전체 수집</button>
                 <button class="button" onclick="NC_collect(['reddit_topic'])">Reddit 토픽</button>
                 <button class="button" onclick="NC_collect(['reddit_news'])">Reddit 뉴스</button>
                 <button class="button" onclick="NC_collect(['google_news'])">Google 뉴스</button>
                 <button class="button" onclick="NC_collect(['google_news_au'])">AU 뉴스</button>
                 <button class="button button-secondary" onclick="NC_collect(['category_ai'])" style="background-color: #ff6b35; color: white; border-color: #ff6b35;">🤖 AI 뉴스</button>
+                <button class="button button-secondary" onclick="NC_collect(['category_economy'])" style="background-color: #2ecc71; color: white; border-color: #2ecc71;">📈 Economy 뉴스</button>
             </p>
             <h2>통계</h2>
             <div class="nc-stats-grid">
@@ -87,6 +88,7 @@ class NC_Admin {
         $googleNews   = nc_load_json('googlenews.json');
         $googleNewsAU = nc_load_json('googlenews_au.json');
         $categoryAI   = nc_load_json('category_ai.json');
+        $categoryEconomy = nc_load_json('category_economy.json');
         ?>
         <div class="wrap">
             <h1>All News</h1>
@@ -134,6 +136,21 @@ class NC_Admin {
                     </li>
                 <?php endforeach; ?>
             </ol>
+
+            <h2>📈 Economy News</h2>
+            <ol>
+                <?php foreach ($categoryEconomy as $item): ?>
+                    <li>
+                        <a href="<?php echo esc_url($item['url'] ?? '#'); ?>" target="_blank" rel="noopener">
+                            <?php echo esc_html(mb_strimwidth($item['title'],0,140,'...')); ?>
+                        </a>
+                        <small style="display: block; color: #666; margin-top: 4px;">
+                            <?php echo esc_html($item['source_name'] ?? 'Bloomberg'); ?> • 
+                            <?php echo esc_html(nc_time_ago(strtotime($item['published_date'] ?? time()))); ?>
+                        </small>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
         </div>
         <?php
     }
@@ -144,7 +161,8 @@ class NC_Admin {
             'Reddit 뉴스' => 'redditnews.json',
             'Google 뉴스' => 'googlenews.json',
             'Australia 뉴스' => 'googlenews_au.json',
-            'AI 뉴스' => 'category_ai.json'
+            'AI 뉴스' => 'category_ai.json',
+            'Economy 뉴스' => 'category_economy.json'
         ];
         $stats = [];
         foreach ($files as $title => $f) {

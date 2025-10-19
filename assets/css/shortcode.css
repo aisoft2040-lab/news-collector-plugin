@@ -31,7 +31,45 @@
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 15px;
+}
+
+.nc-header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nc-header-right {
+    display: flex;
+    align-items: center;
+}
+
+.nc-more-button {
+    padding: 8px 20px;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-transform: lowercase;
+    letter-spacing: 0.5px;
+}
+
+.nc-more-button:hover {
+    background: rgba(255, 255, 255, 0.35);
+    transform: translateX(3px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.nc-more-button:active {
+    transform: translateX(1px);
 }
 
 .nc-title {
@@ -365,11 +403,12 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         padding: 20px;
         border-radius: 12px;
-        display: flex;
+        display: flex !important;
         flex-direction: column;
         align-items: stretch;
         gap: 0;
-        height: 240px; /* 200px에서 240px로 증가 */
+        min-height: 280px; /* 최소 높이 보장 */
+        height: auto; /* 자동 높이로 변경 */
         transition: all 0.3s ease;
     }
     
@@ -400,27 +439,28 @@
         min-width: auto;
         flex-shrink: 0;
         justify-content: center;
+        display: flex !important;
     }
     
     .nc-reddit-news.nc-layout-grid .nc-post-card.nc-text-only .nc-post-content {
         padding: 0;
         flex: 1;
-        display: flex;
+        display: flex !important;
         flex-direction: column;
         justify-content: space-between;
-        overflow: hidden;
+        overflow: visible; /* hidden에서 visible로 변경 */
     }
     
     .nc-reddit-news.nc-layout-grid .nc-post-title {
         font-size: 1rem;
         margin-bottom: 10px;
         line-height: 1.4;
-        display: -webkit-box;
+        display: -webkit-box !important;
         -webkit-line-clamp: 4;
         line-clamp: 4;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        height: 5.6em; /* 4줄을 위한 높이 증가 (1.4 * 4) */
+        max-height: 5.6em; /* 4줄을 위한 최대 높이 */
     }
     
     .nc-reddit-news.nc-layout-grid .nc-post-excerpt {
@@ -990,6 +1030,25 @@
 
 /* Mobile responsive for category news */
 @media (max-width: 768px) {
+    .nc-header {
+        padding: 15px 20px;
+    }
+    
+    .nc-header-left {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .nc-title {
+        font-size: 1.2rem;
+    }
+    
+    .nc-more-button {
+        padding: 6px 14px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    
     .nc-category-news .nc-posts-container {
         grid-template-columns: 1fr;
         gap: 15px;
